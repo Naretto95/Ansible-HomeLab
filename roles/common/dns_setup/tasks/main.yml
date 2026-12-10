@@ -1,6 +1,7 @@
 ---
 
 - block:
+
     - name: Configure DNS servers
       copy:
         dest: /etc/resolv.conf
@@ -8,9 +9,9 @@
           {% for ns in dns_servers %}
           nameserver {{ ns }}
           {% endfor %}
-      when: os_family in ["Debian", "Proxmox"]
 
   rescue:
+
     - name: Fallback to raw method (no Python on host)
       raw: |
         if [ -f /etc/resolv.conf ]; then
@@ -19,8 +20,9 @@
         {% for ns in dns_servers %}
         echo "nameserver {{ ns }}" >> /etc/resolv.conf
         {% endfor %}
-      when: os_family in ["Debian", "Proxmox"]
       changed_when: false
+
+  when: os_family in ["Debian", "Proxmox"]
 
 - name: Test DNS connectivity
   raw: ping -c 1 8.8.8.8

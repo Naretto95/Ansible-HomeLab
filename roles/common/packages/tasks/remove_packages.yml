@@ -1,27 +1,27 @@
 ---
 
-- name: Remove packages
-  apt:
-    name: "{{ packages | difference(['python3', 'python3-apt']) }}"
-    state: absent
-    purge: true
-  when: 
-    - os_family in ["Debian", "Proxmox"]
-    - packages | difference(['python3', 'python3-apt']) | length > 0
+- block:
 
-- name: Stop and disable Docker service
-  service:
-    name: docker
-    state: stopped
-    enabled: false
-  when: "'docker-ce' in packages"
+    - name: Remove packages
+      apt:
+        name: "{{ packages | difference(['python3', 'python3-apt']) }}"
+        state: absent
+        purge: true
+      when: packages | difference(['python3', 'python3-apt']) | length > 0
 
-- name: Completely remove Python and dependencies (only if listed)
-  raw: |
-    apt-get update -y
-    apt-get purge -y {% if 'python3' in packages %}python3 {% endif %}{% if 'python3-apt' in packages %}python3-apt{% endif %}
-    apt-get autoremove -y
-  when:
-    - os_family in ["Debian", "Proxmox"]
-    - "'python3' in packages or 'python3-apt' in packages"
-  changed_when: false
+    - name: Stop and disable Docker service
+      service:
+        name: docker
+        state: stopped
+        enabled: false
+      when: "'docker-ce' in packages"
+
+    - name: Completely remove Python and dependencies (only if listed)
+      raw: |
+        apt-get update -y
+        apt-get purge -y {% if 'python3' in packages %}python3 {% endif %}{% if 'python3-apt' in packages %}python3-apt{% endif %}
+        apt-get autoremove -y
+      when: "'python3' in packages or 'python3-apt' in packages"
+      changed_when: false
+      
+  when: os_family in ["Debian", "Proxmox"]

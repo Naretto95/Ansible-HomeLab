@@ -1,25 +1,30 @@
 ---
 
-- name: Upgrade all packages
-  apt:
-    upgrade: true
-    update_cache: true
-  when: 
-    - update_packages | bool
-    - os_family in ["Debian", "Proxmox"]
+- block:
 
-- name: Install packages 
-  apt:
-    name: "{{ packages | difference(['python3', 'python3-apt']) }}"
-    state: present
-    update_cache: true
-  when: 
-    - os_family in ["Debian", "Proxmox"]
-    - packages | difference(['python3', 'python3-apt']) | length > 0
+    - name: Purge obsolete packages and old kernels
+      apt:
+        autoremove: true
+        purge: true
 
-- name: Ensure Docker service is running
-  service:
-    name: docker
-    state: started
-    enabled: true
-  when: "'docker-ce' in packages"
+    - name: Upgrade all packages
+      apt:
+        upgrade: true
+        update_cache: true
+      when: update_packages | bool
+
+    - name: Install packages 
+      apt:
+        name: "{{ packages | difference(['python3', 'python3-apt']) }}"
+        state: present
+        update_cache: true
+      when: packages | difference(['python3', 'python3-apt']) | length > 0
+
+    - name: Ensure Docker service is running
+      service:
+        name: docker
+        state: started
+        enabled: true
+      when: "'docker-ce' in packages"
+
+  when: os_family in ["Debian", "Proxmox"]
